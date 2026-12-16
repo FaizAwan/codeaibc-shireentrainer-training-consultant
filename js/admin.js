@@ -1,68 +1,87 @@
-/*
- * admin.js – Simple client‑side admin dashboard simulation.
- * Uses localStorage to persist data between reloads.
- * No backend – all data is simulated for demo purposes.
- */
+/* Admin dashboard script – handles contacts and statistics using localStorage */
+document.addEventListener('DOMContentLoaded', function () {
+    /* ---------- Contact List ---------- */
+    var contactsEl = document.getElementById('contacts-list');
+    var deleteAllBtn = document.getElementById('delete-all');
 
-(function () {
-    'use strict';
-
-    // Utility to get stored courses or default list
-    function getCourses() {
-        const stored = localStorage.getItem('courses');
-        return stored ? JSON.parse(stored) : [
-            { id: 1, title: 'Leadership Skills', file: 'courses/leadership-skills.html' },
-            { id: 2, title: 'Teaching Skills', file: 'courses/teaching-skills.html' },
-            { id: 3, title: 'English Language Skills', file: 'courses/english-language-skills.html' },
-            { id: 4, title: 'Call‑Center Communication', file: 'courses/call-center-communication.html' },
-            { id: 5, title: 'Confidence Building', file: 'courses/confidence-building.html' },
-            { id: 6, title: 'Parents Counselling', file: 'courses/parents-counselling.html' },
-            { id: 7, title: 'Students Counselling', file: 'courses/students-counselling.html' }
-        ];
+    function loadContacts() {
+        var stored = JSON.parse(localStorage.getItem('contacts') || '[]');
+        contactsEl.innerHTML = '';
+        if (stored.length === 0) {
+            var li = document.createElement('li');
+            li.textContent = 'No contacts submitted yet.';
+            contactsEl.appendChild(li);
+            return;
+        }
+        stored.forEach(function (c, i) {
+            var li = document.createElement('li');
+            li.innerHTML = '<strong>' + c.name + '</strong> (' + c.email + ') – ' + c.phone + '<br>' + c.message +
+                ' <button data-index="' + i + '" class="btn-delete">Delete</button>';
+            contactsEl.appendChild(li);
+        });
     }
 
-    // Save courses back to storage
-    function setCourses(courses) {
-        localStorage.setItem('courses', JSON.stringify(courses));
+    function deleteContact(index) {
+        var stored = JSON.parse(localStorage.getItem('contacts') || '[]');
+        stored.splice(index, 1);
+        localStorage.setItem('contacts', JSON.stringify(stored));
+        loadContacts();
     }
 
-    // Populate dashboard counts
-    function updateDashboard() {
-        const courses = getCourses();
-        const regCount = parseInt(localStorage.getItem('registrationsCount') || '0', 10);
-        const activity = JSON.parse(localStorage.getItem('recentActivity') || '[]');
-
-        document.getElementById('total-courses').textContent = courses.length;
-        document.getElementById('total-registrations').textContent = regCount;
-        const activityList = document.getElementById('recent-activity');
-        activityList.innerHTML = activity.length
-            ? activity.map(item => `<li>${item}</li>`).join('')
-            : '<li>No activity yet.</li>';
+    function deleteAllContacts() {
+        if (!confirm('Are you sure you want to delete all contacts?')) return;
+        localStorage.removeItem('contacts');
+        loadContacts();
     }
 
-    // Simulate a registration event
-    function simulateRegistration() {
-        const regCount = parseInt(localStorage.getItem('registrationsCount') || '0', 10) + 1;
-        localStorage.setItem('registrationsCount', regCount);
-        const activity = JSON.parse(localStorage.getItem('recentActivity') || '[]');
-        activity.unshift(`New registration (${regCount}) at ${new Date().toLocaleTimeString()}`);
-        // keep only last 5 activities
-        if (activity.length > 5) activity.pop();
-        localStorage.setItem('recentActivity', JSON.stringify(activity));
-        updateDashboard();
+    if (contactsEl) {
+        contactsEl.addEventListener('click', function (e) {
+            if (e.target && e.target.classList.contains('btn-delete')) {
+                var idx = parseInt(e.target.getAttribute('data-index'), 10);
+                deleteContact(idx);
+            }
+        });
     }
 
-    // Attach a test button for demo
-    document.addEventListener('DOMContentLoaded', function () {
-        const testBtn = document.createElement('button');
-        testBtn.textContent = 'Simulate Registration';
-        testBtn.className = 'btn-secondary';
-        testBtn.style.marginTop = '1rem';
-        testBtn.addEventListener('click', simulateRegistration);
-        const container = document.querySelector('.container > h1');
-        container.parentNode.insertBefore(testBtn, container.nextSibling);
+    if (deleteAllBtn) {
+        deleteAllBtn.addEventListener('click', deleteAllContacts);
+    }
 
-        // Initial update
-        updateDashboard();
-    });
-})();
+    /* ---------- Statistics ---------- */
+    function updateStats() {
+        var courses = document.querySelectorAll('.course-item').length;
+        var registrations = JSON.parse(localStorage.getItem('registrations') || '[]').length;
+        var totalCoursesEl = document.getElementById('total-courses');
+        var totalRegistrationsEl = document.getElementById('total-registrations');
+        if (totalCoursesEl) {
+            totalCoursesEl.textContent = courses;
+        }
+        if (totalRegistrationsEl) {
+            totalRegistrationsEl.textContent = registrations;
+        }
+    }
+
+    /* ---------- Recent Activity ---------- */
+    function loadActivity() {
+        var activityEl = document.getElementById('recent-activity');
+        var activities = JSON.parse(localStorage.getItem('activity') || '[]');
+        if (!activityEl) return;
+        activityEl.innerHTML = '';
+        if (activities.length === 0) {
+            var li = document.createElement('li');
+            li.textContent = 'No activity yet.';
+            activityEl.appendChild(li);
+            return;
+        }
+        activities.slice(-5).reverse().forEach(function (a) {
+            var li = document.createElement('li');
+            li.textContent = a;
+            activityEl.appendChild(li);
+        });
+    }
+
+    /* ---------- Initial Load ---------- */
+    loadContacts();
+    updateStats();
+    loadActivity();
+});
