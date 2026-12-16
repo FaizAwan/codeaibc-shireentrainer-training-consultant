@@ -1,2 +1,5 @@
-# codeaibc-shireentrainer-training-consultant
-Training Consultant by Shireen Majeed
+# Training Consultant
+
+Built by **Shireen Majeed** with CodeAIBC Studio.
+
+Live website: https://codeaibc.commandercity.org/shireentrainer/training-consultant/
